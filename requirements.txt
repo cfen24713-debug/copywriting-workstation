@@ -12,6 +12,9 @@ pythonnet>=3.0; sys_platform == "win32"
 pyinstaller>=6.0
 Pillow>=10.0
 
+# ==================== 测试依赖（scripts/smoke_test.py 需要） ====================
+httpx2>=0.1
+
 # ==================== v2.2 抓取/搜索/ASR 能力（可选，按需安装） ====================
 #   pip install faster-whisper   # 本地免费视频转文字（推荐）
 #   pip install yt-dlp           # 对标视频下载（抖音/快手/B站等）

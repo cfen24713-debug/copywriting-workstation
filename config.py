@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 # ==================== 版本信息（单点维护，所有模块从此导入） ====================
 APP_NAME = "智能文案工作台"
-APP_VERSION = "2.4.0"
+APP_VERSION = "1.0.0"
 
 # ==================== 路径配置（兼容桌面模式） ====================
 # 桌面模式下，环境变量 CW_CONFIG_FILE / CW_UPLOAD_DIR / CW_OUTPUT_DIR 由 desktop_main.py 设置

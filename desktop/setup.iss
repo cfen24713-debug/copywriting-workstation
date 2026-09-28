@@ -5,7 +5,7 @@
 ; ============================================================
 
 #define MyAppName "智能文案工作台"
-#define MyAppVersion "2.4.0"
+#define MyAppVersion "1.0.0"
 #define MyAppPublisher "CopywritingWorkstation"
 #define MyAppExeName "智能文案工作台.exe"
 #define MyAppCopyright "Copyright 2025"

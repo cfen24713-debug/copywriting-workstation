@@ -24,7 +24,7 @@ try:
     _sys.path.insert(0, str(BASE_DIR))
     from config import APP_NAME as _APP_NAME, APP_VERSION as _APP_VERSION
 except Exception:
-    _APP_NAME, _APP_VERSION = "智能文案工作台", "2.4.0"
+    _APP_NAME, _APP_VERSION = "智能文案工作台", "1.0.0"
 
 
 def check_port(port: int) -> bool:

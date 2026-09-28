@@ -1,4 +1,4 @@
-﻿# 智能文案工作台（Copywriting Workstation）
+# 智能文案工作台（Copywriting Workstation）
 
 面向短视频电商场景的本地 AI 文案创作工作台。上传产品图、粘贴对标链接或视频，由大模型自动完成「素材整合 → 原创生成 → 对标改写 → 去 AI 味优化 → 分镜脚本 → 多平台适配」全流程，产出可直接发布到抖音 / 小红书 / 视频号 / 快手的成稿。
 
@@ -52,7 +52,7 @@
 ```bash
 # 1. 克隆并进入目录
 git clone <your-fork-url>
-cd Claw
+cd copywriting-workstation
 
 # 2. 安装依赖（建议先建虚拟环境）
 pip install -r requirements.txt
@@ -153,7 +153,7 @@ curl -X POST http://127.0.0.1:8877/api/generate-copy ^
 {
   "success": true,
   "copy_text": "救命！这个冷萃冻干我已经囤了第三盒了😭\n早上到工位倒瓶矿泉水摇三下就是一杯冰美式…",
-  "output_file": "Y:\\Claw\\output\\copy_a1b2c3d4.txt"
+  "output_file": "output/copy_a1b2c3d4.txt"
 }
 ```
 
@@ -200,7 +200,7 @@ curl -X POST http://127.0.0.1:8877/api/generate-storyboard ^
   "success": true,
   "storyboard": { "shots": [ {"shot": 1, "duration": "0-3s", "visual": "...", "voiceover": "..." } ] },
   "formatted": "【分镜脚本】\n总时长：约30秒 | 建议镜头数：6个\n镜头1（0-3s）：…",
-  "output_file": "Y:\\Claw\\output\\storyboard_1a2b3c4d.json"
+  "output_file": "output/storyboard_1a2b3c4d.json"
 }
 ```
 
@@ -230,7 +230,7 @@ curl http://127.0.0.1:8877/api/llm-profiles   # 已配置的模型 Profile（不
 ## 目录结构
 
 ```
-Claw/
+copywriting-workstation/
 ├── app.py                  # FastAPI 入口（127.0.0.1:8877）
 ├── config.py               # 版本号、路径、LLM 默认值、平台特性
 ├── desktop_main.py         # pywebview 桌面窗口

@@ -50,7 +50,7 @@ try:
     sys.path.insert(0, str(APP_ROOT))
     from config import APP_NAME, APP_VERSION
 except Exception:
-    APP_NAME, APP_VERSION = "智能文案工作台", "2.4.0"
+    APP_NAME, APP_VERSION = "智能文案工作台", "1.0.0"
 
 # ==================== 日志 ====================
 LOG_FILE = APP_DATA_DIR / 'app.log'
