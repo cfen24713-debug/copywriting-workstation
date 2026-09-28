@@ -1,0 +1,15 @@
+{
+  "name": "文生图基础流程",
+  "description": "文本提示词 → 图像生成 → 输出预览。最简单的文生图工作流。",
+  "category": "基础",
+  "version": "1.0",
+  "nodes": [
+    {"id": "txt001", "type": "text_input", "x": 50, "y": 100, "params": {"text": "一只橘猫坐在窗台上，阳光洒在身上，电影感光影，高清细节"}},
+    {"id": "img001", "type": "image_generate", "x": 350, "y": 100, "params": {"size": "2K", "ratio": "9:16", "negative": ""}},
+    {"id": "out001", "type": "output", "x": 650, "y": 100, "params": {}}
+  ],
+  "connections": [
+    {"source": "txt001", "source_port": "文本", "target": "img001", "target_port": "提示词"},
+    {"source": "img001", "source_port": "图像", "target": "out001", "target_port": "输入"}
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "电商信息流视频",
+  "description": "文本→图像生成→视频生成→字幕烧录。完整的电商短视频生产流水线，适合30-60s信息流投放。",
+  "category": "电商",
+  "version": "1.0",
+  "nodes": [
+    {"id": "txt001", "type": "text_input", "x": 30, "y": 60, "params": {"text": "高端护肤品瓶身特写，水滴飞溅，珍珠光泽，白色背景，产品摄影，4K高清"}},
+    {"id": "opt001", "type": "prompt_optimize", "x": 30, "y": 240, "params": {"style": "product close-up (产品特写)"}},
+    {"id": "img001", "type": "image_generate", "x": 330, "y": 100, "params": {"size": "2K", "ratio": "9:16", "negative": "模糊,低质量,水印"}},
+    {"id": "txt002", "type": "text_input", "x": 330, "y": 320, "params": {"text": "产品旋转展示，光线流动，水珠滑落，慢动作特写"}},
+    {"id": "vid001", "type": "video_generate", "x": 640, "y": 180, "params": {"duration": "5s", "ratio": "9:16", "negative": "", "quality": "高清 720p"}},
+    {"id": "txt003", "type": "text_input", "x": 640, "y": 400, "params": {"text": "限时特惠 买一送一"}},
+    {"id": "sub001", "type": "subtitle_burn", "x": 950, "y": 200, "params": {"font_size": "28"}},
+    {"id": "out001", "type": "output", "x": 1250, "y": 200, "params": {}}
+  ],
+  "connections": [
+    {"source": "txt001", "source_port": "文本", "target": "opt001", "target_port": "分镜描述"},
+    {"source": "opt001", "source_port": "优化提示词", "target": "img001", "target_port": "提示词"},
+    {"source": "img001", "source_port": "图像", "target": "vid001", "target_port": "参考图"},
+    {"source": "txt002", "source_port": "文本", "target": "vid001", "target_port": "提示词"},
+    {"source": "vid001", "source_port": "视频", "target": "sub001", "target_port": "视频"},
+    {"source": "txt003", "source_port": "文本", "target": "sub001", "target_port": "字幕文本"},
+    {"source": "sub001", "source_port": "带字幕视频", "target": "out001", "target_port": "输入"}
+  ]
+}

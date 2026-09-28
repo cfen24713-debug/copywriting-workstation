@@ -1,0 +1,16 @@
+{
+  "profiles": {
+    "默认配置": {
+      "api_protocol": "openai",
+      "api_base": "https://api.openai.com/v1",
+      "api_key": "",
+      "api_auth_header": "",
+      "model": "gpt-4o",
+      "vision_model": "gpt-4o",
+      "temperature": 0.8,
+      "max_tokens": 4096,
+      "anthropic_version": "2023-06-01"
+    }
+  },
+  "active": "默认配置"
+}

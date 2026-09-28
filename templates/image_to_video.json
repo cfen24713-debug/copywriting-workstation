@@ -1,0 +1,17 @@
+{
+  "name": "图生视频流程",
+  "description": "上传参考图 + 文本提示词 → 视频生成。用已有图片生成动态视频。",
+  "category": "基础",
+  "version": "1.0",
+  "nodes": [
+    {"id": "file001", "type": "file_input", "x": 50, "y": 80, "params": {}},
+    {"id": "txt001", "type": "text_input", "x": 50, "y": 280, "params": {"text": "镜头缓慢推进，人物微微转头，头发随风飘动，电影感"}},
+    {"id": "vid001", "type": "video_generate", "x": 380, "y": 150, "params": {"duration": "5s", "ratio": "9:16", "negative": "", "quality": "高清 720p"}},
+    {"id": "out001", "type": "output", "x": 700, "y": 150, "params": {}}
+  ],
+  "connections": [
+    {"source": "file001", "source_port": "文件", "target": "vid001", "target_port": "参考图"},
+    {"source": "txt001", "source_port": "文本", "target": "vid001", "target_port": "提示词"},
+    {"source": "vid001", "source_port": "视频", "target": "out001", "target_port": "输入"}
+  ]
+}

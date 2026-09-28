@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全场景智能产品文案创作工作流</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <header class="header">
+        <div class="header-inner">
+            <div class="logo">
+                <span class="logo-icon">✨</span>
+                <span class="logo-text">智能文案工作台</span>
+            </div>
+            <div class="header-status">
+                <span class="status-dot" id="apiStatus">●</span>
+                <span id="apiStatusText">检查中...</span>
+                <button class="btn-settings" onclick="openSettings()" title="API 配置">⚙️</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主体内容 -->
+    <main class="main-container">
+        <!-- 左侧模块导航 -->
+        <nav class="sidebar">
+            <div class="module-nav">
+                <button class="module-btn active" data-module="1" onclick="switchModule(1)">
+                    <span class="module-icon">📸</span>
+                    <span class="module-label">图文智能整合</span>
+                    <span class="module-desc">图片分析+文案生成</span>
+                </button>
+                <button class="module-btn" data-module="2" onclick="switchModule(2)">
+                    <span class="module-icon">🔥</span>
+                    <span class="module-label">对标文案改写</span>
+                    <span class="module-desc">爆款拆解+二次创作</span>
+                </button>
+                <button class="module-btn" data-module="3" onclick="switchModule(3)">
+                    <span class="module-icon">✏️</span>
+                    <span class="module-label">文案优化分镜</span>
+                    <span class="module-desc">优化+分镜一体化</span>
+                </button>
+                <button class="module-btn" data-module="4" onclick="switchModule(4)">
+                    <span class="module-icon">🎯</span>
+                    <span class="module-label">多平台适配</span>
+                    <span class="module-desc">一键跨平台转换</span>
+                </button>
+            </div>
+            <div class="sidebar-footer">
+                <div class="platform-badges">
+                    <span class="badge badge-douyin">抖</span>
+                    <span class="badge badge-xhs">薯</span>
+                    <span class="badge badge-sph">视</span>
+                    <span class="badge badge-ks">快</span>
+                </div>
+                <span class="version"><!--APP_VERSION--></span>
+            </div>
+        </nav>
+
+        <!-- 右侧工作区 -->
+        <section class="workspace">
+            <!-- Module 1: 图文智能整合 -->
+            <div class="module-panel active" id="module1">
+                <div class="panel-header">
+                    <h2>📸 图文信息智能整合 · 自动生成原创文案</h2><button class="btn-module-config" onclick="openModuleConfig('m1')" title="配置本模块大模型">⚙️</button>
+                    <p>上传产品图片 + 填写核心信息 → AI智能整合 → 一键生成原创种草/短视频文案</p>
+                </div>
+                <div class="panel-body">
+                    <div class="workflow-steps">
+                        <div class="step active" id="step1-indicator">① 上传图片</div>
+                        <div class="step-arrow">→</div>
+                        <div class="step" id="step2-indicator">② 填写信息</div>
+                        <div class="step-arrow">→</div>
+                        <div class="step" id="step3-indicator">③ 智能整合</div>
+                        <div class="step-arrow">→</div>
+                        <div class="step" id="step4-indicator">④ 生成文案</div>
+                    </div>
+
+                    <div class="module-content split-layout">
+                        <!-- 左侧：输入区 -->
+                        <div class="input-panel">
+                            <!-- 图片上传 -->
+                            <div class="input-section" id="imageSection">
+                                <h3>📷 产品实拍图片</h3>
+                                <div class="upload-area" id="uploadArea">
+                                    <input type="file" id="imageInput" accept="image/*" hidden onchange="handleImageUpload(this)">
+                                    <div class="upload-placeholder" onclick="document.getElementById('imageInput').click()">
+                                        <div class="upload-icon">🖼</div>
+                                        <p>点击上传产品图片</p>
+                                        <span>支持 JPG / PNG / WebP</span>
+                                    </div>
+                                    <div class="upload-preview" id="imagePreview" style="display:none">
+                                        <img id="previewImg" src="" alt="预览">
+                                        <button class="btn-remove" onclick="removeImage()">✕</button>
+                                    </div>
+                                </div>
+                                <div class="analysis-result" id="imageAnalysis" style="display:none">
+                                    <h4>📋 AI视觉分析</h4>
+                                    <div id="visualDesc" class="analysis-text"></div>
+                                </div>
+                            </div>
+
+                            <!-- 产品信息 -->
+                            <div class="input-section" id="infoSection">
+                                <h3>📝 产品核心信息</h3>
+                                <div class="info-form">
+                                    <div class="form-group">
+                                        <label>🎣 引流钩子</label>
+                                        <input type="text" id="dim_hook" placeholder="吸引用户的第一句话，如：这个东西真的绝了...">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>💎 核心卖点</label>
+                                        <textarea id="dim_selling" rows="2" placeholder="产品最核心的差异化优势是什么？"></textarea>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>😣 用户痛点</label>
+                                        <textarea id="dim_pain" rows="2" placeholder="目标用户最困扰的问题是什么？"></textarea>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>👥 目标人群</label>
+                                        <input type="text" id="dim_target" placeholder="如：25-35岁职场女性、宝妈群体...">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>🏠 使用场景</label>
+                                        <textarea id="dim_scene" rows="2" placeholder="在什么场景下使用？如：通勤路上、睡前护肤..."></textarea>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>✨ 使用体验</label>
+                                        <textarea id="dim_experience" rows="2" placeholder="真实使用感受，如：用了一周后发现..."></textarea>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>🏆 品牌背书</label>
+                                        <input type="text" id="dim_brand" placeholder="品牌资质、认证、权威背书等">
+                                    </div>
+                                </div>
+                                <button class="btn-primary" onclick="integrateInfo()" id="btnIntegrate">
+                                    🔄 智能信息整合
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 右侧：输出区 -->
+                        <div class="output-panel" id="outputPanel1">
+                            <div class="output-header">
+                                <h3>📄 生成结果</h3>
+                                <div class="output-controls">
+                                    <select id="platformSelect1" class="platform-select">
+                                        <option value="小红书">🍠 小红书</option>
+                                        <option value="抖音">🎵 抖音</option>
+                                        <option value="视频号">📱 视频号</option>
+                                        <option value="快手">⚡ 快手</option>
+                                    </select>
+                                    <button class="btn-generate" onclick="generateCopy(1)" id="btnGenerate1">
+                                        🚀 生成文案
+                                    </button>
+                                    <button class="btn-generate btn-batch" onclick="toggleBatchPanel()" title="批量生成多平台文案">
+                                        📦 批量生成
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="output-content">
+                                <div class="output-placeholder" id="outputPlaceholder1">
+                                    <div class="placeholder-icon">📝</div>
+                                    <p>上传图片并填写产品信息后<br>点击"智能信息整合"开始</p>
+                                </div>
+                                <div class="output-result" id="outputResult1" style="display:none">
+                                    <!-- 整合结果 -->
+                                    <div class="integration-card" id="integrationCard" style="display:none">
+                                        <h4>💡 智能整合分析
+                                            <span class="send-to-btns">
+                                                <button class="btn-sm btn-send" onclick="sendIntegrationToModule2()" title="将产品信息引入模块2">📤 到模块2</button>
+                                                <button class="btn-sm btn-send" onclick="sendIntegrationToModule3()" title="将产品信息引入模块3">📤 到模块3</button>
+                                            </span>
+                                        </h4>
+                                        <div id="integrationContent"></div>
+                                    </div>
+                                    <!-- 生成的文案 -->
+                                    <div class="copy-card" id="copyCard1" style="display:none">
+                                        <h4>📝 生成文案</h4>
+                                        <div class="copy-text" id="copyText1"></div>
+                                        <div class="copy-actions">
+                                            <button class="btn-sm" onclick="copyToClipboard('copyText1')">📋 复制</button>
+                                            <button class="btn-sm" onclick="sendCopyToOptimize('copyText1')">✏️ 优化</button>
+                                            <button class="btn-sm" onclick="generateStoryboardFromCopy('copyText1')">🎬 分镜</button>
+                                            <button class="btn-sm" onclick="sendCopyToAdapt('copyText1')">🔄 适配</button>
+                                        </div>
+                                    </div>
+                                    <!-- 批量生成面板 -->
+                                    <div class="batch-panel" id="batchPanelM1" style="display:none">
+                                        <h4>📦 批量多平台生成</h4>
+                                        <div class="batch-controls-inline">
+                                            <div class="batch-platforms" id="batchPlatformsM1">
+                                                <label><input type="checkbox" value="小红书" checked> 🍠 小红书</label>
+                                                <label><input type="checkbox" value="抖音" checked> 🎵 抖音</label>
+                                                <label><input type="checkbox" value="视频号" checked> 📱 视频号</label>
+                                                <label><input type="checkbox" value="快手"> ⚡ 快手</label>
+                                            </div>
+                                            <button class="btn-generate" onclick="batchGenerateM1()">🚀 一键批量生成</button>
+                                        </div>
+                                        <div id="batchResultsM1" class="batch-results" style="display:none"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Module 2: 对标文案改写 -->
+            <div class="module-panel" id="module2">
+                <div class="panel-header">
+                    <h2>🔥 对标热门文案适配 · 爆款二次创作</h2><button class="btn-module-config" onclick="openModuleConfig('m2')" title="配置本模块大模型">⚙️</button>
+                    <p>粘贴对标的爆款文案 → AI深度拆解 → 适配你的产品 → 复刻爆款逻辑</p>
+                </div>
+                <div class="panel-body">
+                    <div class="workflow-steps">
+                        <div class="step active">① 视频识别/粘贴对标文案</div>
+                        <div class="step-arrow">→</div>
+                        <div class="step">② AI深度拆解</div>
+                        <div class="step-arrow">→</div>
+                        <div class="step">③ 适配产品改写</div>
+                    </div>
+                    <div class="module-content split-layout">
+                        <div class="input-panel">
+                            <!-- 搜索面板 -->
+                            <div class="input-section search-section">
+                                <h3>🔍 获取对标文案</h3>
+                                <div class="search-tabs">
+                                    <button class="tab-btn active" onclick="switchSearchTab('video-analyze')">🎬 视频识别</button>
+                                    <button class="tab-btn" onclick="switchSearchTab('video')">🎙️ 视频转写</button>
+                                    <button class="tab-btn" onclick="switchSearchTab('import')">📊 数据导入</button>
+                                </div>
+                                </div>
+                                </div>
+                                <!-- 视频识别理解 -->
+                                <div class="search-tab-content active" id="videoAnalyzeTab">
+                                    <div class="video-config-section">
+                                        <div class="form-group">
+                                            <label>🔑 视觉模型 API Key</label>
+                                            <input type="password" id="videoApiKey" class="search-input" placeholder="输入支持视觉理解的模型 API Key（如 GPT-4o / Qwen-VL / Gemini）">
+                                        </div>
+                                        <div class="form-row">
+                                            <div class="form-group">
+                                                <label>API 地址</label>
+                                                <input type="text" id="videoApiBase" class="search-input" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1">
+                                            </div>
+                                            <div class="form-group">
+                                                <label>模型名称</label>
+                                                <input type="text" id="videoModel" class="search-input" value="gpt-4o" placeholder="gpt-4o / qwen-vl-max / gemini-1.5-pro">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="video-input-section">
+                                        <div class="form-group">
+                                            <label>📹 视频链接</label>
+                                            <div class="search-row">
+                                                <input type="text" id="videoAnalyzeUrl" class="search-input" placeholder="粘贴视频链接（抖音/快手/B站/直链mp4等）">
+                                                <button class="btn-search" onclick="analyzeVideoUrl()" id="btnAnalyzeVideoUrl">🎬 识别视频</button>
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label>📁 或上传本地视频</label>
+                                            <input type="file" id="videoFileInput" accept="video/*" onchange="analyzeVideoFile()" style="font-size:12px">
+                                        </div>
+                                    </div>
+                                    <div class="search-status" id="videoAnalyzeStatus" style="display:none"></div>
+                                    <div class="video-analysis-result" id="videoAnalysisResult" style="display:none">
+                                        <div class="analysis-card">
+                                            <h4>🎬 视频内容分析</h4>
+                                            <div id="videoAnalysisContent"></div>
+                                            <div class="copy-actions" style="margin-top:10px">
+                                                <button class="btn-sm" onclick="pasteVideoAnalysisToReference()">📋 填入对标文案</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <p class="search-hint">视频识别通过抽帧 + 视觉大模型分析视频内容，提取主题、关键场景、口播要点和可借鉴的爆款逻辑。需要安装 ffmpeg 进行抽帧。</p>
+                                </div>
+
+<!-- 对标视频转文字 -->
+                                <div class="search-tab-content" id="videoTranscribeTab">
+                                    <div class="search-row">
+                                        <input type="text" id="videoUrlInput" class="search-input"
+                                               placeholder="粘贴视频链接（抖音/快手/B站等），自动下载并转写口播文字"
+                                               onkeydown="if(event.key==='Enter')transcribeVideo()">
+                                        <button class="btn-search" onclick="transcribeVideo()" id="btnTranscribe">
+                                            &#127916; 转写
+                                        </button>
+                                    </div>
+                                    <div class="search-status" id="transcribeStatus" style="display:none"></div>
+                                    <p class="search-hint">也可上传本地视频/音频：<input type="file" id="mediaFileInput" accept="video/*,audio/*" onchange="transcribeVideoFile()" style="font-size:12px;max-width:220px"></p>
+                                    <p class="search-hint">转写出的口播稿自动填入下方对标文案区，可直接深度拆解。需安装 yt-dlp + faster-whisper（或配置通义听悟 Key）</p>
+                                </div>
+
+                                <!-- 数据服务导入 -->
+                                <div class="search-tab-content" id="dataImportTab">
+                                    <div class="search-row">
+                                        <input type="text" id="dataFilePathInput" class="search-input"
+                                               placeholder="输入蝉妈妈/新榜导出的 CSV/Excel 文件完整路径..."
+                                               onkeydown="if(event.key==='Enter')importDataSource()">
+                                        <button class="btn-search" onclick="importDataSource()" id="btnImportData">
+                                            &#128202; 导入
+                                        </button>
+                                    </div>
+                                    <div class="search-status" id="importStatus" style="display:none"></div>
+                                    <p class="search-hint">支持 CSV/JSON/Excel，需包含「文案内容/描述/content」列，导入后取首条填入文案区</p>
+                                </div>
+                            </div>
+
+                            <div class="input-section">
+                                <h3>📋 对标热门文案 <span class="section-hint">（可粘贴搜索结果）</span></h3>
+                                <textarea id="referenceText" rows="12" placeholder="粘贴你要对标的热门文案/短视频口播稿...&#10;&#10;也可以用上方搜索功能查找热门文案后一键粘贴&#10;&#10;系统会深度拆解其叙事结构、话术节奏、引流策略，&#10;并结合你的产品信息完成适配改写。"></textarea>
+                                <button class="btn-primary" onclick="analyzeReference()" id="btnAnalyze">
+                                    🔍 深度拆解对标文案
+                                </button>
+                            </div>
+                            <div class="input-section" id="productInfoSection2">
+                                <h3>📝 你的产品信息
+                                    <button class="btn-sm btn-send" onclick="sendIntegrationToModule2()" title="从模块1引入产品信息">📥 从模块1引入</button>
+                                </h3>
+                                <div class="info-form">
+                                    <div class="form-group">
+                                        <label>💎 核心卖点</label>
+                                        <input type="text" id="dim2_selling" placeholder="产品核心优势">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>😣 用户痛点</label>
+                                        <input type="text" id="dim2_pain" placeholder="目标用户痛点">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>✨ 使用体验</label>
+                                        <textarea id="dim2_experience" rows="2" placeholder="使用体验描述"></textarea>
+                                    </div>
+                                </div>
+                                <div class="platform-row">
+                                    <select id="platformSelect2" class="platform-select">
+                                        <option value="小红书">🍠 小红书</option>
+                                        <option value="抖音">🎵 抖音</option>
+                                        <option value="视频号">📱 视频号</option>
+                                        <option value="快手">⚡ 快手</option>
+                                    </select>
+                                    <button class="btn-generate" onclick="rewriteCopy()" id="btnRewrite">
+                                        🔄 适配改写
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="output-panel" id="outputPanel2">
+                            <div class="output-header">
+                                <h3>📊 分析 & 改写结果</h3>
+                            </div>
+                            <div class="output-content">
+                                <div class="output-placeholder" id="outputPlaceholder2">
+                                    <div class="placeholder-icon">🔍</div>
+                                    <p>粘贴对标热门文案<br>点击"深度拆解"开始分析</p>
+                                </div>
+                                <div id="outputResult2" style="display:none; height: 100%; overflow-y: auto;">
+                                    <div class="analysis-card" id="analysisCard" style="display:none">
+                                        <h4>🔬 爆款拆解报告</h4>
+                                        <div id="analysisContent"></div>
+                                    </div>
+                                    <div class="copy-card" id="copyCard2" style="display:none">
+                                        <h4>📝 改写文案</h4>
+                                        <div class="copy-text" id="copyText2"></div>
+                                        <div class="copy-actions">
+                                            <button class="btn-sm" onclick="copyToClipboard('copyText2')">📋 复制</button>
+                                            <button class="btn-sm" onclick="sendCopyToOptimize('copyText2')">✏️ 优化</button>
+                                            <button class="btn-sm" onclick="sendCopyToAdapt('copyText2')">🔄 适配</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Module 3: 文案优化 + 分镜 -->
+            <div class="module-panel" id="module3">
+                <div class="panel-header">
+                    <h2>✏️ 自有文案智能优化 · 分镜脚本适配</h2><button class="btn-module-config" onclick="openModuleConfig('m3')" title="配置本模块大模型">⚙️</button>
+                    <p>粘贴你的产品文案 → AI优化精炼 → 自动拆分视频分镜脚本</p>
+                </div>
+                <div class="panel-body">
+                    <div class="module-content split-layout">
+                        <div class="input-panel">
+                            <div class="input-section">
+                                <h3>📝 你的原创文案</h3>
+                                <textarea id="originalCopy" rows="10" placeholder="粘贴你需要优化的产品文案...&#10;&#10;系统将自动：&#10;1. 精简冗余内容&#10;2. 优化话术表达&#10;3. 梳理逻辑结构&#10;4. 去除AI痕迹&#10;5. 拆分视频分镜脚本"></textarea>
+                            </div>
+                            <div class="input-section">
+                                <h3>📝 产品补充信息（可选）
+                                    <button class="btn-sm btn-send" onclick="sendIntegrationToModule3()" title="从模块1引入产品信息">📥 从模块1引入</button>
+                                </h3>
+                                <div class="info-form">
+                                    <div class="form-group">
+                                        <label>💎 核心卖点</label>
+                                        <input type="text" id="dim3_selling" placeholder="帮助AI更好地理解产品">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>🏠 使用场景</label>
+                                        <input type="text" id="dim3_scene" placeholder="主要使用场景">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="action-row">
+                                <button class="btn-primary" onclick="optimizeCopy()">
+                                    ✨ 智能优化文案
+                                </button>
+                                <div class="storyboard-config">
+                                    <label>目标平台:</label>
+                                    <select id="platformSelect3" class="platform-select-sm">
+                                        <option value="抖音">抖音</option>
+                                        <option value="小红书">小红书</option>
+                                        <option value="视频号">视频号</option>
+                                        <option value="快手">快手</option>
+                                    </select>
+                                    <label>镜头数:</label>
+                                    <input type="number" id="shotCount" value="8" min="4" max="20" class="shot-count-input">
+                                    <button class="btn-generate" onclick="generateStoryboard()">
+                                        🎬 生成分镜脚本
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="output-panel" id="outputPanel3">
+                            <div class="output-header">
+                                <h3>📊 优化 & 分镜结果</h3>
+                                <div class="tab-switch">
+                                    <button class="tab-btn active" onclick="switchResultTab('optimized')">优化文案</button>
+                                    <button class="tab-btn" onclick="switchResultTab('storyboard')">分镜脚本</button>
+                                </div>
+                            </div>
+                            <div class="output-content">
+                                <div class="output-placeholder" id="outputPlaceholder3">
+                                    <div class="placeholder-icon">✏️</div>
+                                    <p>粘贴你的文案<br>点击"智能优化"或"生成分镜"开始</p>
+                                </div>
+                                <div id="optimizedResult" class="result-tab active">
+                                    <div class="copy-card" id="copyCard3" style="display:none">
+                                        <h4>✨ 优化后文案</h4>
+                                        <div class="copy-text" id="copyText3"></div>
+                                        <div class="copy-actions">
+                                            <button class="btn-sm" onclick="copyToClipboard('copyText3')">📋 复制</button>
+                                            <button class="btn-sm" onclick="sendCopyToAdapt('copyText3')">🔄 适配</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div id="storyboardResult" class="result-tab">
+                                    <div class="storyboard-card" id="storyboardCard" style="display:none">
+                                        <pre class="storyboard-text" id="storyboardText"></pre>
+                                        <div class="copy-actions">
+                                            <button class="btn-sm" onclick="copyToClipboard('storyboardText')">📋 复制分镜</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Module 4: 多平台适配 -->
+            <div class="module-panel" id="module4">
+                <div class="panel-header">
+                    <h2>🎯 多平台差异化适配 · 一键跨平台转换</h2><button class="btn-module-config" onclick="openModuleConfig('m4')" title="配置本模块大模型">⚙️</button>
+                    <p>输入文案 → 选择源平台和目标平台 → 自动适配平台风格，全程去AI痕迹</p>
+                </div>
+                <div class="panel-body">
+                    <div class="module-content single-layout">
+                        <div class="input-panel full-width">
+                            <div class="platform-adapter">
+                                <div class="adapter-row">
+                                    <div class="adapter-item">
+                                        <label>📤 源平台</label>
+                                        <select id="sourcePlatform" class="platform-select">
+                                            <option value="小红书">🍠 小红书</option>
+                                            <option value="抖音">🎵 抖音</option>
+                                            <option value="视频号">📱 视频号</option>
+                                            <option value="快手">⚡ 快手</option>
+                                        </select>
+                                    </div>
+                                    <div class="adapter-arrow">→</div>
+                                    <div class="adapter-item">
+                                        <label>📥 目标平台</label>
+                                        <select id="targetPlatform" class="platform-select">
+                                            <option value="抖音">🎵 抖音</option>
+                                            <option value="小红书">🍠 小红书</option>
+                                            <option value="视频号">📱 视频号</option>
+                                            <option value="快手">⚡ 快手</option>
+                                        </select>
+                                    </div>
+                                    <button class="btn-adapt" onclick="adaptPlatform()">
+                                        🔄 一键适配转换
+                                    </button>
+                                </div>
+                                <div class="platform-features">
+                                    <div class="feature-card" id="sourceFeature">
+                                        <div class="feature-platform"></div>
+                                        <div class="feature-info"></div>
+                                    </div>
+                                    <div class="feature-card" id="targetFeature">
+                                        <div class="feature-platform"></div>
+                                        <div class="feature-info"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <textarea id="adaptCopyInput" rows="10" placeholder="粘贴需要跨平台适配的文案...&#10;&#10;也可以从其他模块引入文案：点击上方「从模块引入」按钮"></textarea>
+                            <div class="adapt-import-btns">
+                                <button class="btn-sm btn-send" onclick="importData('adaptCopyInput','copy_m1')">📥 从模块1引入</button>
+                                <button class="btn-sm btn-send" onclick="importData('adaptCopyInput','copy_m2')">📥 从模块2引入</button>
+                                <button class="btn-sm btn-send" onclick="importData('adaptCopyInput','copy_m3')">📥 从模块3引入</button>
+                            </div>
+                        </div>
+                        <div class="output-panel full-width" id="outputPanel4">
+                            <div class="output-header">
+                                <h3>📄 适配结果</h3>
+                                <button class="btn-sm" onclick="copyToClipboard('copyText4')" id="btnCopy4" style="display:none">📋 复制</button>
+                            </div>
+                            <div class="output-content">
+                                <div class="output-placeholder" id="outputPlaceholder4">
+                                    <div class="placeholder-icon">🎯</div>
+                                    <p>选择源平台和目标平台<br>粘贴文案后点击"一键适配转换"</p>
+                                </div>
+                                <div class="copy-card" id="copyCard4" style="display:none">
+                                    <div class="copy-text" id="copyText4"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 批量生成区域 -->
+                    <div class="batch-section">
+                        <h3>🚀 批量多平台生成</h3>
+                        <p>使用Module 1生成的素材卡，一键为多个平台同时生成差异化文案</p>
+                        <div class="batch-controls">
+                            <div class="batch-platforms">
+                                <label><input type="checkbox" value="小红书" checked> 小红书</label>
+                                <label><input type="checkbox" value="抖音" checked> 抖音</label>
+                                <label><input type="checkbox" value="视频号" checked> 视频号</label>
+                                <label><input type="checkbox" value="快手"> 快手</label>
+                            </div>
+                            <button class="btn-generate" onclick="batchGenerate()">
+                                🚀 批量生成
+                            </button>
+                        </div>
+                        <div id="batchResults" class="batch-results" style="display:none">
+                            <!-- 动态填充 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 加载提示 -->
+    <div class="loading-overlay" id="loadingOverlay" style="display:none">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <p id="loadingText">处理中...</p>
+        </div>
+    </div>
+
+    <!-- Toast 提示 -->
+    <div class="toast" id="toast" style="display:none"></div>
+
+    <!-- API 配置弹窗 -->
+    <div class="modal-overlay" id="settingsModal" style="display:none">
+        <div class="modal-panel modal-lg">
+            <div class="modal-header">
+                <h3>⚙️ 系统设置</h3>
+                <button class="modal-close" onclick="closeSettings()">✕</button>
+            </div>
+            <div class="modal-body">
+                <!-- 设置分类 Tab -->
+                <div class="settings-tabs">
+                    <button type="button" class="settings-tab active" id="tabBtnApi" onclick="switchSettingsTab('api')">🔑 大模型 API</button>
+                    <button type="button" class="settings-tab" id="tabBtnPersona" onclick="switchSettingsTab('persona')">🧩 模块人设与技能</button>
+                </div>
+
+                <!-- ================= Tab1：大模型 API ================= -->
+                <div class="settings-pane" id="settingsPaneApi">
+                    <!-- 已保存配置档快速切换 -->
+                    <div class="profile-bar">
+                        <label class="block-label">📚 已保存的 API 配置档（点选即可切换为全局默认）</label>
+                        <div class="profile-select-row">
+                            <select id="cfgProfileSelect" class="profile-select" onchange="onProfileSwitch()">
+                                <option value="">加载中...</option>
+                            </select>
+                            <button class="btn-sm btn-delete" onclick="deleteProfile()" title="删除当前配置">🗑</button>
+                        </div>
+                    </div>
+
+                    <!-- ⭐ 自定义 API 独立配置区 -->
+                    <div class="custom-api-card">
+                        <div class="custom-api-head">⭐ 自定义 API 配置 · 独立保存</div>
+                        <p class="custom-api-tip">在下方填好你自己的接口参数，在此命名后点「保存为独立配置」，它会进入上方配置档列表，并可在各模块的「选择已有配置档」中单独调用。自定义配置独立存储，<b>不会被下方「保存配置」（全局默认档）覆盖</b>，下次打开依旧保留。</p>
+                        <div class="save-as-row">
+                            <input type="text" id="cfgProfileName" class="profile-name-input" placeholder="为这套自定义 API 命名，如：我的DeepSeek">
+                            <button class="btn-sm btn-save-as" onclick="saveAsProfile()">💾 保存为独立配置</button>
+                        </div>
+                    </div>
+
+                    <div class="notice" id="envNotice" style="display:none">
+                        ⚠️ 检测到环境变量中已设置 API Key，将优先使用环境变量。
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group flex-1">
+                            <label>🔌 接口协议</label>
+                            <select id="cfgProtocol" class="protocol-select" onchange="onProtocolChange()">
+                                <option value="openai">OpenAI 兼容协议</option>
+                                <option value="anthropic">Anthropic 协议</option>
+                            </select>
+                        </div>
+                        <div class="form-group flex-1" id="presetGroup">
+                            <label>⚡ 快速预设</label>
+                            <select id="cfgPreset" class="protocol-select" onchange="onPresetChange()">
+                                <option value="">自定义</option>
+                                <optgroup label="DeepSeek">
+                                    <option value="deepseek">DeepSeek (deepseek-chat)</option>
+                                </optgroup>
+                                <optgroup label="硅基流动 (SiliconFlow)">
+                                    <option value="siliconflow">硅基流动 (Qwen/DeepSeek等)</option>
+                                </optgroup>
+                                <optgroup label="通义千问 (Qwen)">
+                                    <option value="qwen">通义千问 (qwen-plus)</option>
+                                </optgroup>
+
+                                <optgroup label="小米 MiMo（官方）">
+                                    <option value="mimo-openai">MiMo OpenAI 兼容 (api-key)</option>
+                                    <option value="mimo-anthropic">MiMo Anthropic 兼容 (api-key)</option>
+                                </optgroup>
+
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>🔗 API 地址（全局默认档）</label>
+                        <input type="text" id="cfgApiBase" placeholder="https://api.openai.com/v1">
+                        <span class="form-hint" id="apiBaseHint">OpenAI 协议用 /v1 结尾</span>
+                    </div>
+
+                    <div class="form-group" id="authHeaderGroup">
+                        <label>🔐 认证头（可选）</label>
+                        <input type="text" id="cfgAuthHeader" placeholder="留空则自动: Bearer / x-api-key">
+                        <span class="form-hint">自定义认证头名称。如小米 MiMo 填 <code>api-key</code>，标准 API 留空即可</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label>🔑 API Key</label>
+                        <div class="password-row">
+                            <input type="password" id="cfgApiKey" placeholder="sk-...">
+                            <button class="btn-toggle-pwd" onclick="toggleApiKeyVisibility()">👁</button>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group flex-1">
+                            <label>🧠 文本模型</label>
+                            <input type="text" id="cfgModel" placeholder="gpt-4o">
+                        </div>
+                        <div class="form-group flex-1">
+                            <label>👁 视觉模型</label>
+                            <input type="text" id="cfgVisionModel" placeholder="gpt-4o">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group flex-1">
+                            <label>🌡 创意度 (Temperature)</label>
+                            <input type="range" id="cfgTemperature" min="0" max="2" step="0.1" value="0.8" oninput="document.getElementById('tempVal').textContent=this.value">
+                            <span class="range-val"><span id="tempVal">0.8</span>（越高越有创意，越低越稳定）</span>
+                        </div>
+                        <div class="form-group flex-1">
+                            <label>📏 最大输出长度</label>
+                            <input type="number" id="cfgMaxTokens" min="256" max="8192" step="256" value="4096" placeholder="4096">
+                        </div>
+                    </div>
+
+                    <div class="modal-actions">
+                        <button class="btn-outline" onclick="testLLMConnection()" id="btnTest">
+                            🔌 测试连接
+                        </button>
+                        <button class="btn-primary-modal" onclick="saveLLMConfig()" id="btnSave">
+                            💾 保存为全局默认
+                        </button>
+                    </div>
+                    <div id="testResult" class="test-result" style="display:none"></div>
+                </div>
+
+                <!-- ================= Tab2：模块人设与技能 ================= -->
+                <div class="settings-pane" id="settingsPanePersona" style="display:none">
+                    <p class="persona-intro">为每个模块单独设置「人设 / 系统提示词」，并上传或手写技能（Skill）。留空的环节自动使用内置人设；技能只对其绑定的模块生效。</p>
+                    <div class="persona-layout">
+                        <div class="persona-side">
+                            <label class="block-label">选择模块</label>
+                            <div class="persona-module-list" id="personaModuleList"></div>
+                            <button class="btn-outline persona-reset-btn" onclick="resetCurrentPromptModule()">↩️ 该模块全部恢复默认</button>
+                        </div>
+                        <div class="persona-main" id="personaMain">
+                            <p class="persona-loading">正在加载...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+
+    <!-- 平台登录引导弹窗 -->
+    <div class="modal-overlay" id="loginGuideModal" style="display:none">
+        <div class="modal-panel modal-lg">
+            <div class="modal-header">
+                <h3>🔑 平台登录引导</h3>
+                <button class="modal-close" onclick="closeLoginGuide()">✕</button>
+            </div>
+            <div class="modal-body">
+                <p class="guide-intro">点击下方「打开」按钮跳转到对应平台网页，登录后浏览热门内容并复制文案回来。系统不会自动登录或获取你的账号信息。</p>
+                <div id="loginGuideContent" class="login-guide-grid"></div>
+            </div>
+        </div>
+    </div>
+
+<!-- 模块级大模型配置模态框 -->
+<div class="modal-overlay" id="moduleConfigModal" style="display:none">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3 id="moduleConfigTitle">模块大模型配置</h3>
+            <button class="btn-close" onclick="closeModuleConfig()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>配置模式</label>
+                <select id="moduleConfigMode" onchange="toggleModuleConfigMode()">
+                    <option value="default">使用全局默认配置</option>
+                    <option value="profile">选择已有配置档</option>
+                    <option value="custom">自定义配置</option>
+                </select>
+            </div>
+            <div id="moduleConfigProfileSection" style="display:none">
+                <div class="form-group">
+                    <label>选择配置档</label>
+                    <select id="moduleConfigProfileSelect"></select>
+                </div>
+            </div>
+            <div id="moduleConfigCustomSection" style="display:none">
+                <div class="form-group">
+                    <label>API 地址</label>
+                    <input type="text" id="moduleConfigApiBase" placeholder="https://api.openai.com/v1">
+                </div>
+                <div class="form-group">
+                    <label>API Key</label>
+                    <input type="password" id="moduleConfigApiKey" placeholder="sk-...">
+                </div>
+                <div class="form-group">
+                    <label>模型名称</label>
+                    <input type="text" id="moduleConfigModel" placeholder="gpt-4o / deepseek-chat">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>温度</label>
+                        <input type="number" id="moduleConfigTemp" value="0.8" step="0.1" min="0" max="2">
+                    </div>
+                    <div class="form-group">
+                        <label>最大Token</label>
+                        <input type="number" id="moduleConfigMaxTokens" value="4096" step="256">
+                    </div>
+                </div>
+            </div>
+            <p class="search-hint" id="moduleConfigHint">使用全局默认配置时，本模块将跟随系统设置的激活配置档。</p>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-secondary" onclick="closeModuleConfig()">取消</button>
+            <button class="btn-primary" onclick="saveModuleConfig()">保存配置</button>
+        </div>
+    </div>
+</div>
+</body>
+</html>
