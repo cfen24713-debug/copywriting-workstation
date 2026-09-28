@@ -85,7 +85,7 @@ a = Analysis(
         'PyQt5', 'PyQt6', 'PySide2', 'PySide6',
         # 其他不需要的
         'tkinter', 'unittest', 'test',
-        'distutils', 'setuptools',
+        'setuptools',
         'IPython', 'jupyter', 'notebook',
         'pytest', 'sphinx',
     ],
