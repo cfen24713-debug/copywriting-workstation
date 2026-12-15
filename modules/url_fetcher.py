@@ -4,10 +4,13 @@ URL 内容抓取模块 - 从链接中提取文案内容
 """
 import re
 import logging
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 from html.parser import HTMLParser
 
 import aiohttp
+from urllib.parse import urljoin
+
+from modules.security import UnsafeUrlError, validate_public_url
 
 logger = logging.getLogger(__name__)
 
@@ -154,6 +157,10 @@ async def _direct_fetch(url: str, timeout: int = 15) -> Dict[str, Any]:
     # 补全协议
     if not url.startswith(("http://", "https://")):
         url = "https://" + url
+    try:
+        url = await validate_public_url(url)
+    except UnsafeUrlError as e:
+        return {"success": False, "url": url, "platform": _detect_platform(url), "error": str(e)}
 
     platform = _detect_platform(url)
 
@@ -168,23 +175,48 @@ async def _direct_fetch(url: str, timeout: int = 15) -> Dict[str, Any]:
             headers=headers,
             timeout=aiohttp.ClientTimeout(total=timeout)
         ) as session:
-            async with session.get(url, allow_redirects=True, max_redirects=5) as resp:
-                if resp.status != 200:
-                    return {
-                        "success": False, "url": url, "platform": platform,
-                        "error": f"页面返回状态码 {resp.status}，可能需要登录或链接已失效"
-                    }
+            current_url = url
+            for redirect_count in range(6):
+                # Re-validate every redirect target: a public URL must not be
+                # able to bounce the fetcher into localhost/the LAN.
+                current_url = await validate_public_url(current_url)
+                async with session.get(current_url, allow_redirects=False) as resp:
+                    if resp.status in {301, 302, 303, 307, 308}:
+                        location = resp.headers.get("Location", "")
+                        if not location or redirect_count == 5:
+                            return {
+                                "success": False, "url": url, "platform": platform,
+                                "error": "重定向次数过多或缺少 Location"
+                            }
+                        current_url = urljoin(current_url, location)
+                        continue
+                    if resp.status != 200:
+                        return {
+                            "success": False, "url": url, "platform": platform,
+                            "error": f"页面返回状态码 {resp.status}，可能需要登录或链接已失效"
+                        }
 
-                # 检查 Content-Type
-                content_type = resp.headers.get("Content-Type", "")
-                if "text/html" not in content_type and "text/plain" not in content_type:
-                    return {
-                        "success": False, "url": url, "platform": platform,
-                        "error": f"不支持的内容类型: {content_type}"
-                    }
+                    content_type = resp.headers.get("Content-Type", "")
+                    if "text/html" not in content_type and "text/plain" not in content_type:
+                        return {
+                            "success": False, "url": url, "platform": platform,
+                            "error": f"不支持的内容类型: {content_type}"
+                        }
 
-                html = await resp.text(max_length=2_000_000)  # 最大 2MB
+                    # Stream with a hard cap instead of trusting Content-Length.
+                    body = bytearray()
+                    async for chunk in resp.content.iter_chunked(64 * 1024):
+                        body.extend(chunk)
+                        if len(body) > 2_000_000:
+                            return {
+                                "success": False, "url": url, "platform": platform,
+                                "error": "页面内容过大（超过 2 MB）"
+                            }
+                    html = bytes(body).decode(resp.charset or "utf-8", errors="replace")
+                    break
 
+    except UnsafeUrlError as e:
+        return {"success": False, "url": url, "platform": platform, "error": str(e)}
     except aiohttp.ClientError as e:
         error_msg = str(e)
         if "timeout" in error_msg.lower() or "timed out" in error_msg.lower():

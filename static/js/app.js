@@ -2,6 +2,24 @@
  * 全场景智能产品文案创作工作流 - 前端交互逻辑
  */
 
+// Attach the per-process local token to same-origin API requests.  The token
+// is injected into index.html by the loopback server; other websites cannot
+// read it, which prevents them from driving the local API.
+(() => {
+    const token = document.querySelector('meta[name="cw-local-token"]')?.content || '';
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = (input, init = {}) => {
+        const url = typeof input === 'string' ? input : input.url;
+        const parsed = new URL(url, window.location.href);
+        if (parsed.origin === window.location.origin && parsed.pathname.startsWith('/api/')) {
+            const headers = new Headers(init.headers || (typeof input !== 'string' ? input.headers : undefined));
+            if (token) headers.set('X-CW-Token', token);
+            init = { ...init, headers };
+        }
+        return nativeFetch(input, init);
+    };
+})();
+
 // ==================== 全局状态 ====================
 const STATE = {
     currentModule: 1,

@@ -5,7 +5,7 @@ Module 3: 分镜生成器 - 文案拆分 + 镜头脚本适配
 import json
 import logging
 from typing import Dict, Any
-from config import LLM_CONFIG, load_llm_config
+from config import load_llm_config
 from prompts.de_ai import STORYBOARD_PROMPT
 from .llm_client import LLMClient, extract_json_from_llm_output
 from .prompt_manager import get_system_prompt

@@ -7,9 +7,9 @@ import base64
 import json
 import logging
 from io import BytesIO
-from typing import Optional, Dict, Any, List
+from typing import Dict, Any
 from PIL import Image
-from config import LLM_CONFIG, load_llm_config
+from config import load_llm_config
 from .llm_client import LLMClient, extract_json_from_llm_output
 from .prompt_manager import get_system_prompt
 

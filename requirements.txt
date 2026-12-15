@@ -1,21 +1,12 @@
-# ==================== Web 后端 ====================
-fastapi>=0.104.0
-uvicorn>=0.24.0
-python-multipart>=0.0.6
-aiohttp>=3.9.0
-aiofiles>=23.2.0
-# jinja2 已移除 — 改用原生 HTML 读取替换
+# Runtime dependencies only (browser mode: python app.py)
+fastapi>=0.104,<1.0
+uvicorn>=0.24,<1.0
+python-multipart>=0.0.6,<1.0
+aiohttp>=3.9,<4.0
+aiofiles>=23.2,<26.0
+Pillow>=10.0,<13.0
 
-# ==================== 桌面应用依赖 ====================
-pywebview>=5.0
-pythonnet>=3.0; sys_platform == "win32"
-pyinstaller>=6.0
-Pillow>=10.0
-
-# ==================== 测试依赖（scripts/smoke_test.py 需要） ====================
-httpx2>=0.1
-
-# ==================== v2.2 抓取/搜索/ASR 能力（可选，按需安装） ====================
-#   pip install faster-whisper   # 本地免费视频转文字（推荐）
-#   pip install yt-dlp           # 对标视频下载（抖音/快手/B站等）
-#   pip install openpyxl         # 蝉妈妈/新榜 Excel 导入
+# Optional capabilities are intentionally not installed by default:
+#   pip install faster-whisper   # local speech-to-text
+#   pip install yt-dlp           # platform video download
+#   pip install openpyxl         # Excel data-service import

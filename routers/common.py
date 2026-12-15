@@ -4,18 +4,40 @@ import importlib.util
 import logging
 
 from fastapi import Request, HTTPException
+from pydantic import BaseModel, ValidationError
 
 logger = logging.getLogger(__name__)
 
 
 async def read_json_body(request: Request) -> dict:
-    """读取 JSON 请求体；格式非法时抛出 400"""
+    """读取 JSON 请求体；格式非法或顶层不是对象时抛出 400"""
     try:
-        return await request.json()
+        data = await request.json()
     except HTTPException:
         raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"请求体不是合法的 JSON: {str(e)[:120]}")
+    if not isinstance(data, dict):
+        raise HTTPException(status_code=400, detail="请求体必须是 JSON 对象")
+    return data
+
+
+async def parse_json_body(request: Request, model: type[BaseModel]) -> dict:
+    """Parse and validate a JSON body with a Pydantic model.
+
+    Returns a plain dict (including allowed extra fields) so existing route
+    handlers can migrate incrementally without changing their internals.
+    """
+    data = await read_json_body(request)
+    try:
+        parsed = model.model_validate(data)
+    except ValidationError as e:
+        first = e.errors()[0] if e.errors() else {}
+        location = ".".join(str(part) for part in first.get("loc", ()))
+        message = first.get("msg", "参数校验失败")
+        detail = f"参数校验失败: {location} {message}".strip()
+        raise HTTPException(status_code=400, detail=detail)
+    return parsed.model_dump()
 
 
 def reload_llm_config():

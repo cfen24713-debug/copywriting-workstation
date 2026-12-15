@@ -4,7 +4,7 @@ Module 3: 文案优化器 - 自有文案智能优化
 """
 import logging
 from typing import Dict, Any
-from config import LLM_CONFIG, load_llm_config
+from config import load_llm_config
 from prompts.de_ai import COPY_OPTIMIZATION_PROMPT, DE_AI_RULES
 from .llm_client import LLMClient
 from .prompt_manager import get_system_prompt

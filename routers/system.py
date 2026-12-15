@@ -3,7 +3,7 @@ import os
 import logging
 from datetime import datetime
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from config import (
@@ -16,7 +16,8 @@ from config import (
 )
 from modules.llm_client import LLMClient
 from modules import prompt_manager
-from routers.common import read_json_body, reload_llm_config, has_tool, has_module
+from routers.common import parse_json_body, reload_llm_config, has_tool, has_module
+from routers.schemas import LlmConfigRequest, ModelHistoryRequest, ModuleConfigRequest, PromptSkillRequest, PromptSlotRequest, SwitchProfileRequest
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["系统管理"])
@@ -78,7 +79,7 @@ async def get_llm_config():
 async def save_llm_config_api(request: Request):
     """保存 LLM 配置并重新加载"""
     try:
-        data = await read_json_body(request)
+        data = await parse_json_body(request, LlmConfigRequest)
         updates = {}
         for field in _CONFIG_FIELDS:
             if field in data and data[field] is not None:
@@ -110,6 +111,8 @@ async def save_llm_config_api(request: Request):
             "message": "配置已保存并生效",
             "configured": bool(new_config.get("api_key")),
         })
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Save LLM config error: {e}")
         return JSONResponse({"success": False, "error": str(e)}, status_code=500)
@@ -129,7 +132,7 @@ async def list_llm_profiles():
 async def save_as_profile(request: Request):
     """另存为新配置"""
     try:
-        data = await read_json_body(request)
+        data = await parse_json_body(request, LlmConfigRequest)
         profile_name = data.get("profile_name", "").strip()
         if not profile_name:
             return JSONResponse({"success": False, "error": "请输入配置名称"}, status_code=400)
@@ -147,6 +150,8 @@ async def save_as_profile(request: Request):
 
         reload_llm_config()
         return JSONResponse({"success": True, "message": f"已保存为「{profile_name}」"})
+    except HTTPException:
+        raise
     except Exception as e:
         return JSONResponse({"success": False, "error": str(e)}, status_code=500)
 
@@ -155,7 +160,7 @@ async def save_as_profile(request: Request):
 async def switch_active_profile(request: Request):
     """切换配置"""
     try:
-        data = await read_json_body(request)
+        data = await parse_json_body(request, SwitchProfileRequest)
         name = data.get("profile_name", "").strip()
         if not name:
             return JSONResponse({"success": False, "error": "请指定配置名称"}, status_code=400)
@@ -166,6 +171,8 @@ async def switch_active_profile(request: Request):
 
         reload_llm_config()
         return JSONResponse({"success": True, "message": f"已切换到「{name}」"})
+    except HTTPException:
+        raise
     except Exception as e:
         return JSONResponse({"success": False, "error": str(e)}, status_code=500)
 
@@ -199,7 +206,7 @@ async def test_llm_with_params(request: Request):
     try:
         saved = load_llm_config()
         try:
-            body = await read_json_body(request)
+            body = await parse_json_body(request, LlmConfigRequest)
         except Exception:
             body = {}
         if not isinstance(body, dict):
@@ -213,6 +220,8 @@ async def test_llm_with_params(request: Request):
                     continue
                 cfg[field] = val
         return await _run_llm_test(cfg)
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"LLM test(params) error: {e}")
         return JSONResponse({"success": False, "error": str(e)}, status_code=500)
@@ -272,7 +281,7 @@ async def get_model_history():
 async def record_model_change(request: Request):
     """记录模型变更"""
     try:
-        data = await read_json_body(request)
+        data = await parse_json_body(request, ModelHistoryRequest)
         entry = {
             "time": datetime.now().isoformat(),
             "profile": get_active_profile_name(),
@@ -282,6 +291,8 @@ async def record_model_change(request: Request):
         }
         LLMClient.record_history(entry)
         return JSONResponse({"success": True})
+    except HTTPException:
+        raise
     except Exception as e:
         return JSONResponse({"success": False, "error": str(e)})
 
@@ -341,7 +352,7 @@ async def save_module_config_api(module_id: str, request: Request):
     if module_id not in MODULE_IDS:
         return JSONResponse({"success": False, "error": f"无效模块 ID: {module_id}"}, status_code=400)
     try:
-        data = await read_json_body(request)
+        data = await parse_json_body(request, ModuleConfigRequest)
         mode = data.get("mode", "default")
         if mode not in ("default", "profile", "custom"):
             return JSONResponse({"success": False, "error": "mode 必须是 default/profile/custom"}, status_code=400)
@@ -349,6 +360,8 @@ async def save_module_config_api(module_id: str, request: Request):
         if not ok:
             return JSONResponse({"success": False, "error": "保存失败"}, status_code=500)
         return JSONResponse({"success": True, "message": f"模块 {module_id} 配置已保存", "mode": mode})
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Save module config error: {e}")
         return JSONResponse({"success": False, "error": str(e)}, status_code=500)
@@ -365,7 +378,7 @@ async def get_prompt_config():
 async def save_prompt_slot(module_id: str, request: Request):
     """保存某模块某槽位的自定义系统提示词。Body: {"slot","system_prompt"}"""
     try:
-        data = await read_json_body(request)
+        data = await parse_json_body(request, PromptSlotRequest)
         slot = data.get("slot", "")
         system_prompt = data.get("system_prompt", "")
         if module_id not in prompt_manager.SLOT_REGISTRY:
@@ -374,6 +387,8 @@ async def save_prompt_slot(module_id: str, request: Request):
             return JSONResponse({"success": False, "error": f"无效槽位: {slot}"}, status_code=400)
         ok = prompt_manager.save_slot_system_prompt(module_id, slot, system_prompt)
         return {"success": ok}
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"save prompt slot error: {e}")
         return JSONResponse({"success": False, "error": str(e)}, status_code=500)
@@ -383,11 +398,13 @@ async def save_prompt_slot(module_id: str, request: Request):
 async def add_module_skill(module_id: str, request: Request):
     """为模块新增/更新一个技能。Body: {"name","content"}（同名覆盖）"""
     try:
-        data = await read_json_body(request)
+        data = await parse_json_body(request, PromptSkillRequest)
         entry = prompt_manager.add_skill(module_id, data.get("name", ""), data.get("content", ""))
         return {"success": True, "skill": entry}
     except (ValueError, RuntimeError) as e:
         return JSONResponse({"success": False, "error": str(e)}, status_code=400)
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"add skill error: {e}")
         return JSONResponse({"success": False, "error": str(e)}, status_code=500)

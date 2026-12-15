@@ -66,8 +66,7 @@ echo   ✅ 找到 %PY_VER% (%PYTHON_CMD%)
 REM ========== 第2步：检查依赖 ==========
 echo.
 echo   [2/5] 检查并安装依赖...
-%PYTHON_CMD% -m pip install -r requirements.txt -q
-%PYTHON_CMD% -m pip install pyinstaller pywebview Pillow -q
+%PYTHON_CMD% -m pip install -r requirements-build.txt -q
 echo   ✅ 依赖安装完成
 
 REM ========== 第3步：清理旧构建 ==========

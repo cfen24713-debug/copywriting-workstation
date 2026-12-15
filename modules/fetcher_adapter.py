@@ -7,17 +7,17 @@
   通用网页/微博/B站        → DirectAdapter → AutoGLMAdapter
 """
 
-import os
 import re
 import json
 import logging
 import subprocess
-import time
 from abc import ABC, abstractmethod
 from typing import Dict, Any, Optional
 from pathlib import Path
 
 import aiohttp
+
+from modules.security import UnsafeUrlError, validate_public_url
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +93,6 @@ class AutoGLMAdapter(FetcherAdapter):
                 (reg_dir / "autoglm.exe").exists())
 
     async def fetch(self, url: str, timeout: int = 60) -> Dict[str, Any]:
-        platform = detect_platform(url)
         task = (
             f"打开链接 {url}，提取页面中的正文文案内容"
             f"（包括标题、正文、评论中的热门文案），"
@@ -392,6 +391,10 @@ class FetcherService:
         return [self.direct, self.autoglm]
 
     async def fetch_url(self, url: str, timeout: int = 60) -> Dict[str, Any]:
+        try:
+            url = await validate_public_url(url)
+        except UnsafeUrlError as e:
+            return {"success": False, "platform": detect_platform(url), "error": str(e)}
         platform = detect_platform(url)
         errors = []
         for adapter in self._chain(platform):

@@ -2,11 +2,9 @@
 统一 LLM 客户端 — 同时支持 OpenAI 和 Anthropic 协议
 含性能基准与变更历史
 """
-import json
 import time
 import logging
 from typing import Dict, Any, Optional, List
-from datetime import datetime
 
 import aiohttp
 
@@ -340,7 +338,6 @@ def extract_json_from_llm_output(text: str) -> str:
     策略2: ``` ... ```（无 json 标记）
     策略3: 括号匹配提取（精确匹配最外层 JSON 结构）
     """
-    import re
     text = text.strip()
 
     # 策略1: ```json ... ```

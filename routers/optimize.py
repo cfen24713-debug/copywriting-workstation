@@ -4,13 +4,14 @@ import json
 import uuid
 import logging
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from config import OUTPUT_DIR, load_llm_config
+from config import OUTPUT_DIR
 from modules.optimizer import CopyOptimizer
 from modules.storyboard import StoryboardGenerator
-from routers.common import read_json_body, resolve_module_config
+from routers.common import parse_json_body, resolve_module_config
+from routers.schemas import OptimizeCopyRequest, StoryboardRequest
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["优化分镜"])
@@ -20,7 +21,7 @@ router = APIRouter(prefix="/api", tags=["优化分镜"])
 async def optimize_copy(request: Request):
     """自有文案智能优化"""
     try:
-        data = await read_json_body(request)
+        data = await parse_json_body(request, OptimizeCopyRequest)
         original_copy = data.get("original_copy", "")
         product_info = data.get("product_info", {})
         if not original_copy.strip():
@@ -35,6 +36,8 @@ async def optimize_copy(request: Request):
             api_auth_header=cfg.get("api_auth_header", ""),
         )
         return JSONResponse({"success": True, "result": result})
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Copy optimization error: {e}")
         return JSONResponse({"success": False, "error": str(e)}, status_code=500)
@@ -44,7 +47,7 @@ async def optimize_copy(request: Request):
 async def generate_storyboard(request: Request):
     """生成分镜脚本"""
     try:
-        data = await read_json_body(request)
+        data = await parse_json_body(request, StoryboardRequest)
         copy_text = data.get("copy_text", "")
         product_info = data.get("product_info", {})
         platform = data.get("platform", "抖音")
@@ -83,6 +86,8 @@ async def generate_storyboard(request: Request):
             "formatted": formatted,
             "output_file": output_file,
         })
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Storyboard error: {e}")
         return JSONResponse({"success": False, "error": str(e)}, status_code=500)

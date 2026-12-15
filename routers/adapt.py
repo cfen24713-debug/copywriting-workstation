@@ -4,12 +4,13 @@ import uuid
 import logging
 from datetime import datetime
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from config import OUTPUT_DIR, SUPPORTED_PLATFORMS, load_llm_config
+from config import OUTPUT_DIR, SUPPORTED_PLATFORMS
 from modules.platform_adapter import PlatformAdapter
-from routers.common import read_json_body, resolve_module_config
+from routers.common import parse_json_body, resolve_module_config
+from routers.schemas import AdaptPlatformRequest
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["平台适配"])
@@ -19,7 +20,7 @@ router = APIRouter(prefix="/api", tags=["平台适配"])
 async def adapt_platform(request: Request):
     """跨平台文案适配"""
     try:
-        data = await read_json_body(request)
+        data = await parse_json_body(request, AdaptPlatformRequest)
         copy_text = data.get("copy_text", "")
         source_platform = data.get("source_platform", "小红书")
         target_platform = data.get("target_platform", "抖音")
@@ -54,6 +55,8 @@ async def adapt_platform(request: Request):
             f.write(adapted)
 
         return JSONResponse({"success": True, "copy_text": adapted, "output_file": output_file})
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Platform adaptation error: {e}")
         return JSONResponse({"success": False, "error": str(e)}, status_code=500)

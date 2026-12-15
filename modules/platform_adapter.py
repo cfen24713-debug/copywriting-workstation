@@ -5,7 +5,7 @@ Module 2+4: 平台适配器 - 对标分析 & 多平台差异化适配
 import json
 import logging
 from typing import Dict, Any
-from config import LLM_CONFIG, PLATFORM_FEATURES, load_llm_config
+from config import PLATFORM_FEATURES, load_llm_config
 from prompts.de_ai import REFERENCE_ANALYSIS_PROMPT, DE_AI_RULES
 from .llm_client import LLMClient, extract_json_from_llm_output
 from .prompt_manager import get_system_prompt
@@ -142,5 +142,5 @@ class PlatformAdapter:
                 api_protocol=api_protocol, api_auth_header=api_auth,
                 model=load_llm_config()["model"]
             )
-        except Exception as e:
+        except Exception:
             raise

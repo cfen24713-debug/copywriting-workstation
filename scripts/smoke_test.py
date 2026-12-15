@@ -119,7 +119,8 @@ class EmptyInputHttpTest(unittest.TestCase):
     def setUpClass(cls):
         from app import app
         from fastapi.testclient import TestClient
-        cls.client = TestClient(app)
+        from modules.security import LOCAL_API_TOKEN, LOCAL_TOKEN_HEADER
+        cls.client = TestClient(app, headers={LOCAL_TOKEN_HEADER: LOCAL_API_TOKEN})
 
     def test_generate_copy_empty_400(self):
         resp = self.client.post("/api/generate-copy", json={})

@@ -4,9 +4,12 @@
 支持桌面模式（AppData 数据目录）
 """
 import os
-import json
 import logging
+import threading
+from functools import wraps
 from pathlib import Path
+
+from modules.atomic_json import read_json_with_backup, write_json_atomically
 
 logger = logging.getLogger(__name__)
 
@@ -51,17 +54,23 @@ LLM_DEFAULTS = {
 # 默认配置名称
 DEFAULT_PROFILE_NAME = "默认配置"
 
+# Serializes read-modify-write cycles so concurrent profile/module saves
+# cannot overwrite each other.
+_STORE_LOCK = threading.RLock()
+
+
+def _locked(func):
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        with _STORE_LOCK:
+            return func(*args, **kwargs)
+    return wrapper
+
 
 def _read_store() -> dict:
     """读取持久化存储"""
-    if os.path.exists(CONFIG_FILE):
-        try:
-            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-        except Exception:
-            data = {}
-    else:
-        data = {}
+    # Falls back to llm_config.json.bak if the primary file is corrupt.
+    data = read_json_with_backup(CONFIG_FILE)
 
     # 兼容旧格式：扁平配置自动升级为 profiles 格式
     if "profiles" not in data and "active" not in data:
@@ -92,8 +101,7 @@ def _write_store(data: dict) -> bool:
     try:
         data["profiles"] = data.get("profiles", {})
         data["active"] = data.get("active", DEFAULT_PROFILE_NAME)
-        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
+        write_json_atomically(CONFIG_FILE, data)
         return True
     except Exception as e:
         logger.error(f"Failed to write config: {e}")
@@ -120,6 +128,7 @@ def load_llm_config() -> dict:
     return config
 
 
+@_locked
 def save_llm_config(config: dict, profile_name: str = None, set_active: bool = False) -> bool:
     """保存配置到指定 profile。
 
@@ -174,6 +183,7 @@ def get_active_profile_name() -> str:
     return store.get("active", DEFAULT_PROFILE_NAME)
 
 
+@_locked
 def switch_profile(name: str) -> bool:
     """切换到指定配置"""
     store = _read_store()
@@ -183,6 +193,7 @@ def switch_profile(name: str) -> bool:
     return _write_store(store)
 
 
+@_locked
 def rename_profile(old_name: str, new_name: str) -> bool:
     """重命名配置"""
     store = _read_store()
@@ -196,6 +207,7 @@ def rename_profile(old_name: str, new_name: str) -> bool:
     return _write_store(store)
 
 
+@_locked
 def delete_profile(name: str) -> bool:
     """删除配置（不能删除当前激活的，且至少保留一个）"""
     store = _read_store()
@@ -261,6 +273,7 @@ def get_module_config(module_id: str) -> dict:
     return config
 
 
+@_locked
 def save_module_config(module_id: str, config: dict) -> bool:
     """保存模块级 LLM 配置
 
