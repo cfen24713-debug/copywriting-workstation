@@ -5,12 +5,14 @@ import shutil
 import logging
 import tempfile
 
-from fastapi import APIRouter, File, Request, UploadFile
+from fastapi import APIRouter, HTTPException, File, Request, UploadFile
 from fastapi.responses import JSONResponse
 
 from config import UPLOAD_DIR, get_fetcher_config
 from modules.url_fetcher import get_platform_login_guides
-from routers.common import read_json_body
+from modules.security import UploadValidationError, save_upload_limited
+from routers.common import parse_json_body
+from routers.schemas import AnalyzeVideoUrlRequest, FetchUrlRequest, ImportDataServiceRequest, TranscribeUrlRequest
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["媒体与抓取"])
@@ -21,6 +23,9 @@ ALLOWED_DATA_EXTS = {".csv", ".json", ".xlsx", ".xls", ".txt"}
 # 允许上传的音视频扩展名白名单（防止任意类型文件借上传通道落盘）
 ALLOWED_MEDIA_EXTS = {".mp4", ".mov", ".avi", ".mkv", ".webm", ".flv", ".m4v",
                       ".mp3", ".wav", ".m4a", ".aac", ".ogg", ".wma"}
+
+# 500 MB default; override with CW_MAX_MEDIA_MB for smaller disks.
+MAX_MEDIA_BYTES = int(os.environ.get("CW_MAX_MEDIA_MB", "500")) * 1024 * 1024
 
 
 def safe_upload_path(upload_file, prefix: str) -> tuple:
@@ -48,7 +53,7 @@ async def fetch_url(request: Request):
     try:
         from modules.fetcher_adapter import FetcherService
 
-        data = await read_json_body(request)
+        data = await parse_json_body(request, FetchUrlRequest)
         url = data.get("url", "").strip()
         try:
             timeout = int(data.get("timeout", 60))
@@ -62,6 +67,8 @@ async def fetch_url(request: Request):
         svc = FetcherService(get_fetcher_config())
         result = await svc.fetch_url(url, timeout=timeout)
         return JSONResponse(result)
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"URL fetch error: {e}")
         return JSONResponse({"success": False, "error": str(e)}, status_code=500)
@@ -81,15 +88,22 @@ async def transcribe_media(request: Request, file: UploadFile = File(...)):
 
         try:
             save_path, fname = safe_upload_path(file, "media")
-        except ValueError:
-            return JSONResponse({"success": False, "error": "非法的文件名"}, status_code=400)
-        with open(save_path, "wb") as f:
-            while chunk := await file.read(1024 * 1024):
-                f.write(chunk)
+            await save_upload_limited(file, save_path, MAX_MEDIA_BYTES)
+        except (ValueError, UploadValidationError) as e:
+            return JSONResponse({"success": False, "error": str(e) or "非法的文件名"}, status_code=400)
 
-        svc = ASRService(get_fetcher_config())
-        result = await svc.transcribe_file(save_path)
-        return JSONResponse(result)
+        try:
+            svc = ASRService(get_fetcher_config())
+            result = await svc.transcribe_file(save_path)
+            return JSONResponse(result)
+        finally:
+            # The transcript is the product; do not retain the uploaded media.
+            try:
+                os.unlink(save_path)
+            except OSError:
+                pass
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Transcribe error: {e}")
         return JSONResponse({"success": False, "error": str(e)}, status_code=500)
@@ -101,7 +115,7 @@ async def transcribe_url(request: Request):
     try:
         from modules.asr_service import ASRService
 
-        data = await read_json_body(request)
+        data = await parse_json_body(request, TranscribeUrlRequest)
         url = data.get("url", "").strip()
         if not url:
             return JSONResponse({"success": False, "error": "请输入视频链接"}, status_code=400)
@@ -109,6 +123,8 @@ async def transcribe_url(request: Request):
         svc = ASRService(get_fetcher_config())
         result = await svc.transcribe_url(url, UPLOAD_DIR)
         return JSONResponse(result)
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Transcribe URL error: {e}")
         return JSONResponse({"success": False, "error": str(e)}, status_code=500)
@@ -120,7 +136,7 @@ async def import_dataservice(request: Request):
     try:
         from modules.fetcher_adapter import FetcherService
 
-        data = await read_json_body(request)
+        data = await parse_json_body(request, ImportDataServiceRequest)
         file_path = data.get("file_path", "").strip()
         if not file_path or not os.path.exists(file_path):
             return JSONResponse({"success": False, "error": "文件不存在"}, status_code=400)
@@ -136,6 +152,8 @@ async def import_dataservice(request: Request):
         svc = FetcherService(get_fetcher_config())
         result = svc.import_dataservice_file(file_path)
         return JSONResponse(result)
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Import dataservice error: {e}")
         return JSONResponse({"success": False, "error": str(e)}, status_code=500)
@@ -201,11 +219,9 @@ async def analyze_video(
         # 保存上传的视频（文件名清洗，防路径穿越）
         try:
             save_path, fname = safe_upload_path(file, "video")
-        except ValueError:
-            return JSONResponse({"success": False, "error": "非法的文件名"}, status_code=400)
-        with open(save_path, "wb") as f:
-            while chunk := await file.read(1024 * 1024):
-                f.write(chunk)
+            await save_upload_limited(file, save_path, MAX_MEDIA_BYTES)
+        except (ValueError, UploadValidationError) as e:
+            return JSONResponse({"success": False, "error": str(e) or "非法的文件名"}, status_code=400)
 
         frame_dir = None
         try:
@@ -232,9 +248,15 @@ async def analyze_video(
             result["frames_extracted"] = len(frame_paths)
             return JSONResponse(result)
         finally:
-            # 无论成功或异常都清理临时帧目录，避免磁盘泄漏
+            # 无论成功或异常都清理临时帧目录和上传视频，避免磁盘泄漏
             if frame_dir:
                 shutil.rmtree(frame_dir, ignore_errors=True)
+            try:
+                os.unlink(save_path)
+            except OSError:
+                pass
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Analyze video error: {e}")
         return JSONResponse({"success": False, "error": str(e)}, status_code=500)
@@ -258,7 +280,7 @@ async def analyze_video_url(request: Request):
             download_video_from_url, extract_frames, analyze_video_with_vision,
         )
 
-        data = await read_json_body(request)
+        data = await parse_json_body(request, AnalyzeVideoUrlRequest)
         url = data.get("url", "").strip()
         api_key = data.get("api_key", "").strip()
         api_base = data.get("api_base", "https://api.openai.com/v1").strip()
@@ -310,6 +332,8 @@ async def analyze_video_url(request: Request):
         finally:
             if frame_dir:
                 shutil.rmtree(frame_dir, ignore_errors=True)
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Analyze video URL error: {e}")
         return JSONResponse({"success": False, "error": str(e)}, status_code=500)

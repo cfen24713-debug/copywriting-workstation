@@ -15,9 +15,11 @@ import tempfile
 import shutil
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 
 import aiohttp
+
+from modules.security import UnsafeUrlError, validate_public_url
 
 logger = logging.getLogger(__name__)
 
@@ -260,6 +262,10 @@ class ASRService:
 
     async def transcribe_url(self, url: str, save_dir: str) -> Dict[str, Any]:
         """下载视频 URL 并转写"""
+        try:
+            url = await validate_public_url(url)
+        except UnsafeUrlError as e:
+            return {"success": False, "error": str(e)}
         # 尝试 yt-dlp 下载（支持抖音/快手/B站等平台）
         if not shutil.which("yt-dlp"):
             return {

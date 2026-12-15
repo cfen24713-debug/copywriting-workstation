@@ -1,0 +1,4 @@
+# Desktop window dependencies (Windows pywebview shell)
+-r requirements.txt
+pywebview>=5.0,<7.0
+pythonnet>=3.0,<4.0; sys_platform == "win32"

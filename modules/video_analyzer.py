@@ -12,11 +12,11 @@ import logging
 import tempfile
 import subprocess
 from typing import Optional, Dict, Any, List
-from pathlib import Path
 
 import aiohttp
 
 from config import UPLOAD_DIR
+from modules.security import UnsafeUrlError, validate_public_url
 
 logger = logging.getLogger(__name__)
 
@@ -245,6 +245,11 @@ async def download_video_from_url(url: str, save_dir: Optional[str] = None) -> O
     if save_dir is None:
         save_dir = UPLOAD_DIR
     os.makedirs(save_dir, exist_ok=True)
+    try:
+        url = await validate_public_url(url)
+    except UnsafeUrlError as e:
+        logger.warning(f"拒绝不安全的视频 URL: {e}")
+        return None
 
     # 尝试 yt-dlp
     yt_dlp = shutil.which("yt-dlp")
@@ -253,7 +258,8 @@ async def download_video_from_url(url: str, save_dir: Optional[str] = None) -> O
             output_template = os.path.join(save_dir, "video_%(id)s.%(ext)s")
             result = subprocess.run(
                 [yt_dlp, "-f", "best[height<=720]/best", "--no-playlist",
-                 "-o", output_template, "--print", "after_move:filepath", url],
+                 "-o", output_template, "--max-filesize", "500m",
+                 "--print", "after_move:filepath", url],
                 capture_output=True, text=True, timeout=120
             )
             filepath = result.stdout.strip().split("\n")[-1].strip()
@@ -262,22 +268,44 @@ async def download_video_from_url(url: str, save_dir: Optional[str] = None) -> O
         except Exception as e:
             logger.warning(f"yt-dlp 下载失败: {e}")
 
-    # 回退：直接 HTTP 下载
+    # 回退：直接 HTTP 下载（手动重定向 + SSRF 复检 + 500 MB 上限）
     try:
+        from urllib.parse import urljoin
         filename = "video_" + str(int(__import__("time").time())) + ".mp4"
         filepath = os.path.join(save_dir, filename)
+        max_bytes = 500 * 1024 * 1024
         async with aiohttp.ClientSession() as session:
-            async with session.get(url, timeout=aiohttp.ClientTimeout(total=120)) as resp:
-                if resp.status == 200:
+            current_url = url
+            for redirect_count in range(6):
+                current_url = await validate_public_url(current_url)
+                async with session.get(
+                    current_url,
+                    timeout=aiohttp.ClientTimeout(total=120),
+                    allow_redirects=False,
+                ) as resp:
+                    if resp.status in {301, 302, 303, 307, 308}:
+                        location = resp.headers.get("Location", "")
+                        if not location or redirect_count == 5:
+                            return None
+                        current_url = urljoin(current_url, location)
+                        continue
+                    if resp.status != 200:
+                        return None
+                    total = 0
                     with open(filepath, "wb") as f:
-                        async for chunk in resp.content.iter_chunked(8192):
+                        async for chunk in resp.content.iter_chunked(64 * 1024):
+                            total += len(chunk)
+                            if total > max_bytes:
+                                f.close()
+                                os.unlink(filepath)
+                                logger.warning("直接下载视频超过 500 MB 上限，已中止")
+                                return None
                             f.write(chunk)
                     return filepath
     except Exception as e:
         logger.error(f"直接下载视频失败: {e}")
 
     return None
-
 
 def check_ffmpeg_available() -> Dict[str, Any]:
     """检查 ffmpeg 是否可用"""

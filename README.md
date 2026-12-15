@@ -56,6 +56,8 @@ cd copywriting-workstation
 
 # 2. 安装依赖（建议先建虚拟环境）
 pip install -r requirements.txt
+# 桌面窗口版：pip install -r requirements-desktop.txt
+# 开发/测试：pip install -r requirements-dev.txt
 # 想复现已验证版本：pip install -r requirements.lock
 
 # 3. 可选能力（按需）
@@ -255,6 +257,8 @@ copywriting-workstation/
 - 服务默认只监听 `127.0.0.1`，不要改绑 `0.0.0.0` 暴露到公网——它没有鉴权。
 - 上传文件名经过 basename + 扩展白名单清洗，防路径穿越；临时抽帧目录用完即删。
 - 换 Key 直接编辑 `llm_config.json` 后重启 `app.py`。
+- 本地 API 使用每次启动随机生成的令牌，并校验 Host/Origin；不要把服务改绑到局域网或公网。
+- URL 抓取/下载会拒绝本机与内网地址；上传图片默认上限 20 MB，音视频默认上限 500 MB，可用 `CW_MAX_IMAGE_MB` / `CW_MAX_MEDIA_MB` 调整，上传文件默认保留 7 天（`CW_UPLOAD_RETENTION_DAYS`）。
 
 ## 许可证
 

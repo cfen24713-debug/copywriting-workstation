@@ -17,11 +17,23 @@
 }
 """
 import os
-import json
 import logging
-from copy import deepcopy
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Dict, Optional
+import threading
+from functools import wraps
+
+from modules.atomic_json import read_json_with_backup, write_json_atomically
+
+_STORE_LOCK = threading.RLock()
+
+
+def _locked(func):
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        with _STORE_LOCK:
+            return func(*args, **kwargs)
+    return wrapper
 
 logger = logging.getLogger(__name__)
 
@@ -88,17 +100,8 @@ VALID_MODULES = set(SLOT_REGISTRY.keys())
 
 def _normalized_store() -> dict:
     """读取并补齐存储，保证每个模块/槽位结构完整"""
-    store: dict = {}
-    path = _config_path()
-    if os.path.exists(path):
-        try:
-            with open(path, "r", encoding="utf-8") as f:
-                store = json.load(f)
-            if not isinstance(store, dict):
-                store = {}
-        except Exception as e:
-            logger.warning(f"读取 prompt_config 失败，使用空配置: {e}")
-            store = {}
+    # Falls back to prompt_config.json.bak if the primary file is corrupt.
+    store = read_json_with_backup(_config_path())
 
     for mid, slots in SLOT_REGISTRY.items():
         state = store.get(mid)
@@ -122,10 +125,7 @@ def _normalized_store() -> dict:
 
 def _write_store(store: dict) -> bool:
     try:
-        path = _config_path()
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(store, f, ensure_ascii=False, indent=2)
+        write_json_atomically(_config_path(), store)
         return True
     except Exception as e:
         logger.error(f"写入 prompt_config 失败: {e}")
@@ -153,6 +153,7 @@ def load_prompt_config() -> dict:
     return result
 
 
+@_locked
 def save_slot_system_prompt(module_id: str, slot: str, system_prompt: str) -> bool:
     """保存某模块某槽位的自定义系统提示词（空字符串=回退默认）"""
     if module_id not in SLOT_REGISTRY or slot not in SLOT_REGISTRY[module_id]:
@@ -162,6 +163,7 @@ def save_slot_system_prompt(module_id: str, slot: str, system_prompt: str) -> bo
     return _write_store(store)
 
 
+@_locked
 def add_skill(module_id: str, name: str, content: str) -> dict:
     """为模块新增/覆盖一个技能（同名覆盖）"""
     if module_id not in SLOT_REGISTRY:
@@ -184,6 +186,7 @@ def add_skill(module_id: str, name: str, content: str) -> dict:
     return entry
 
 
+@_locked
 def remove_skill(module_id: str, name: str) -> bool:
     if module_id not in SLOT_REGISTRY:
         return False
@@ -195,6 +198,7 @@ def remove_skill(module_id: str, name: str) -> bool:
     return _write_store(store)
 
 
+@_locked
 def reset_module(module_id: str) -> bool:
     """清空某模块全部自定义提示词与技能，恢复内置默认"""
     if module_id not in SLOT_REGISTRY:

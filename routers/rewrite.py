@@ -5,14 +5,15 @@ import uuid
 import logging
 from datetime import datetime
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from config import OUTPUT_DIR, load_llm_config, get_fetcher_config
+from config import OUTPUT_DIR, get_fetcher_config
 from modules.copy_generator import CopyGenerator
 from modules.platform_adapter import PlatformAdapter
 from prompts.de_ai import DE_AI_RULES
-from routers.common import read_json_body, resolve_module_config
+from routers.common import parse_json_body, resolve_module_config
+from routers.schemas import AnalyzeReferenceRequest, RewriteCopyRequest
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["对标改写"])
@@ -22,7 +23,7 @@ router = APIRouter(prefix="/api", tags=["对标改写"])
 async def analyze_reference(request: Request):
     """深度拆解对标热门文案"""
     try:
-        data = await read_json_body(request)
+        data = await parse_json_body(request, AnalyzeReferenceRequest)
         reference_text = data.get("reference_text", "")
         if not reference_text.strip():
             return JSONResponse({"success": False, "error": "请提供对标文案内容"}, status_code=400)
@@ -36,6 +37,8 @@ async def analyze_reference(request: Request):
             api_auth_header=cfg.get("api_auth_header", ""),
         )
         return JSONResponse({"success": True, "analysis": analysis})
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Reference analysis error: {e}")
         return JSONResponse({"success": False, "error": str(e)}, status_code=500)
@@ -45,7 +48,7 @@ async def analyze_reference(request: Request):
 async def rewrite_copy(request: Request):
     """对标文案适配改写"""
     try:
-        data = await read_json_body(request)
+        data = await parse_json_body(request, RewriteCopyRequest)
         reference_text = data.get("reference_text", "")
         reference_analysis = data.get("reference_analysis", "")
         viral_formula = data.get("viral_formula", "")
@@ -77,6 +80,8 @@ async def rewrite_copy(request: Request):
             f.write(rewrite)
 
         return JSONResponse({"success": True, "copy_text": rewrite, "output_file": output_file})
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Rewrite error: {e}")
         return JSONResponse({"success": False, "error": str(e)}, status_code=500)
@@ -116,6 +121,8 @@ async def search_reference(keyword: str, platform: str = "小红书"):
             "success": True, "keyword": keyword, "platform": platform,
             "results": results, "total": len(results), "note": note,
         })
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Search failed: {e}")
         return JSONResponse({

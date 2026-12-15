@@ -5,7 +5,7 @@ Module 1+2: 文案生成器 - 原创文案生成 & 对标文案改写
 import json
 import logging
 from typing import Dict, Any
-from config import LLM_CONFIG, load_llm_config
+from config import load_llm_config
 from .llm_client import LLMClient
 from .prompt_manager import get_system_prompt
 
