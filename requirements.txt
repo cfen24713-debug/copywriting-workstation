@@ -4,7 +4,7 @@ uvicorn>=0.24,<1.0
 python-multipart>=0.0.6,<1.0
 aiohttp>=3.14.5,<4.0
 aiofiles>=23.2,<26.0
-Pillow>=10.0,<13.0
+Pillow>=13.0.0,<14.0
 
 # Optional capabilities are intentionally not installed by default:
 #   pip install faster-whisper   # local speech-to-text
